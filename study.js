@@ -26,6 +26,19 @@ for(const paper of pyqs){
         write(historyKey,attempts);
     }
 }
+const caselets=pyqs.flatMap(d=>d.paper.cases.map((c,i)=>({
+    id:d.id+'-'+i,title:d.id+' · '+c.title,paper:d.paper,items:c.nums.map(String),minutes:8,range:c.range
+})));
+const previousCases=read('brightbridge-caselet-exam-v1').runs||{};
+for(const d of caselets){
+    const prev=previousCases[d.id];
+    if(!prev)continue;
+    attempts[d.id+'-Caselets'] ||= {
+        order:d.items,keys:d.paper.keys,picks:prev.picks,checked:{},flags:prev.review||{},
+        visits:[],finished:prev.finished,index:prev.pos||0,deadline:prev.deadline,minutes:8
+    };
+}
+const timed=()=>mode==='Mock'||mode==='Caselets';
 const vocab = D.cats.map((title,i) => {
     const items = D.words.filter(w=>w.c===i).map(w=>w.id);
     return {id:'v'+i,title,items,minutes:Math.ceil(items.length/2)};
@@ -38,46 +51,55 @@ const btn = (label, action, value='', cls='', disabled=false) =>
     `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${label}</button>`;
 const segment = (values,current,action) => `<div class="tabs">${values.map(v=>btn(v,action,v,v===current?'red':'')).join('')}</div>`;
 function header(extra='') {
-    return `<header><button class="brand" data-action="home"><span>↗</span> BrightBridge</button>
-        ${extra}<div class="push"></div><a href="classic.html">Game room</a>${themePicker()}</header>`;
+    return `<header><button class="brand" data-action="home"><span aria-hidden="true">✦</span> BrightBridge</button>
+        ${extra}<div class="push"></div>${themePicker()}</header>`;
 }
 function status(d) {
     if(mode==="Learn"){const n=d.items.filter(k=>known[k]).length;return n===d.items.length?"Completed":n?"In progress":"New"}
     const a = attempts[keyFor(d)];
     if (a?.finished || (a?.deadline && a.deadline<=Date.now())) return 'Completed';
-    if (a || (d.paper && Object.keys(old[d.id+'-'+(mode==='Mock'?'exam':'practice')]?.picks||{}).length)) return 'In progress';
+    if (a || (d.paper && Object.keys(old[d.id+'-'+(timed()?'exam':'practice')]?.picks||{}).length)) return 'In progress';
     return 'New';
 }
 function library() {
     view='library';
-    const words=subject==='Vocab', decks=words?vocab:pyqs;
-    root.innerHTML=header(segment(['PYQs','Vocab'],subject,'subject'))+`
-    <section class="intro box"><div class="badge">${words?'Aa':'DM'}</div><div>
+    scrollTo(0,0);
+    if(subject==='Drills')return drills();
+    if(subject==='Progress')return dashboard();
+    const words=subject==='Vocab', decks=words?vocab:mode==='Caselets'?caselets:pyqs;
+    root.innerHTML=header(subjects())+`
+    <section class="intro box">${sky()}<div class="hero-text"><small>${words?"02 / Word bank":"01 / Past papers"}</small>
     <h1>${words?'Vocabulary':'XAT Decision Making'}</h1>
     ${words?D.words.length+' words across '+decks.length+' topics · '+D.words.filter(w=>known[w.id]).length+' learned':
-    decks.length+' past papers · '+decks.reduce((n,d)=>n+d.items.length,0)+' questions with answer keys'}</div>
-    <div class="push"></div>${segment(words?['Learn','Practice','Mock']:['Practice','Mock'],mode,'mode')}</section>
+    decks.length+(mode==='Caselets'?' timed caselets · ':' past papers · ')+decks.reduce((n,d)=>n+d.items.length,0)+' questions with answer keys'}</div>
+    ${segment(words?['Learn','Practice','Mock']:['Practice','Mock','Caselets'],mode,'mode')}</section>
     <section class="box library"><div class="filters">${['All','New','In progress','Completed'].map(f=>
     btn(`<strong>${decks.filter(d=>f==='All'||status(d)===f).length}</strong> ${f}`,'filter',f,filter===f?'red':'')).join('')}
     <div class="push"></div><input type="search" placeholder="${words?'Search words or topics':'Search by year'}" aria-label="Search library" value="${esc(search)}"></div>
-    ${mode==='Mock'?'<p>Once started, the timer continues even if you leave. Answers lock when time runs out.</p>':''}
+    ${timed()?'<p>Once started, the timer continues even if you leave. Answers lock when time runs out.</p>':''}
+    ${words?'<div class="filters">'+btn(attempts['quick-Practice']?.finished?'Mixed quiz results':attempts['quick-Practice']?'Resume mixed quiz':'Mixed quiz · 10 words','quick')+btn('Review missed words · '+missedWords().length,'missed','','',!missedWords().length)+'</div>':''}
     <div id="cards"></div></section>`;
     cards();
     scrollTo(0,0);
 }
 function cards() {
     const q=search.toLowerCase().trim(), learn=mode==='Learn';
-    const matches=(subject==='Vocab'?vocab:pyqs).filter(d=>
+    const matches=(subject==='Vocab'?vocab:mode==='Caselets'?caselets:pyqs).filter(d=>
         (filter==='All'||status(d)===filter) && (d.title.toLowerCase().includes(q)||(!d.paper&&d.items.some(id=>D.words[id].w.toLowerCase().includes(q)))));
-    document.querySelector('#cards').innerHTML=matches.map(d=>{
+    document.querySelector('#cards').innerHTML=matches.map((d,i)=>{
         const state=status(d), a=attempts[keyFor(d)];
         const count=d.items.filter(id=>known[id]).length;
-        return `<article><h3>${esc(d.title)}</h3>
-        ${row(learn?'Learned':'Time',learn?count+' / '+d.items.length:mode==='Mock'?d.minutes+' min':'Untimed')}
-        ${row(learn?'Words':'Questions',d.items.length)}
-        ${d.paper?row('Caselets',d.paper.cases.length):''}
-        ${a&&!learn?row(a.finished?'Correct':'Answered',a.finished?score(a).correct:Object.keys(a.picks).length):''}
-        <div class="push"></div>${btn(learn?'Study words →':state==='Completed'?'View results →':state==='New'?'▶ Start':'Resume →','open',d.id,'red')}</article>`;
+        const done=learn?count:a?.finished?d.items.length:Object.keys(a?.picks||{}).length;
+        const label=learn?'Study words':state==='Completed'?'View results':state==='New'?'Start':'Resume';
+        return `<article class="deck" style="--delay:${Math.min(i,8)*35}ms">
+        <div class="deck-top">${emblem(d.id)}<div><small>${d.range?'Caselet · Q'+esc(d.range):d.paper?'XAT · DM':'Topic '+(+d.id.slice(1)+1)}</small>
+        <h3>${esc(d.paper&&!d.range?d.id:d.title)}</h3></div></div>
+        <div class="meta">${d.items.length} ${learn?'words':'questions'}${d.paper&&!d.range?' · '+d.paper.cases.length+' caselets':''}
+        · ${learn?count+' learned':timed()?d.minutes+' min':'Untimed'}</div>
+        <div class="push"></div>
+        <div class="meter"><i style="width:${100*done/d.items.length}%"></i></div>
+        <div class="deck-foot"><span>${a?.finished&&!learn?score(a).correct+' correct':state==='In progress'?done+' / '+d.items.length:state}</span>
+        ${btn(label+' ↗','open',d.id,'red')}</div></article>`;
     }).join('')||'<p>No matches. Try another search or filter.</p>';
 }
 function row(label,value){return `<div class="row"><span>${label}</span><b>${value}</b></div>`}
@@ -85,7 +107,7 @@ function learn() {
     view='learn';
     root.innerHTML=header(btn('← Vocab','home'))+`<section class="box"><h1>${esc(deck.title)}</h1>
     <div class="filters"><input type="search" aria-label="Find word" placeholder="Find a word" value="${esc(search)}">
-    <b id="count"></b><div class="push"></div>${btn('Practice topic →','quiz','','red')}</div><div id="cards"></div></section>`;
+    <b id="count"></b><div class="push"></div>${btn('Flashcards','flash')}${btn('Practice topic →','quiz','','red')}</div><div id="cards"></div></section>`;
     wordCards();
 }
 function wordCards(){
@@ -106,18 +128,25 @@ function start(fresh=false) {
     }
     run=attempts[keyFor(deck)];
     if(!run||fresh){
-        const prev=(!fresh&&old[deck.id+'-'+(mode==='Mock'?'exam':'practice')])||{};
+        const prev=(!fresh&&old[deck.id+'-'+(timed()?'exam':'practice')])||{};
         const picks={...prev.picks};
-        const order=deck.paper?deck.items:shuffle([...deck.items]);
+        const order=deck.paper?deck.items:shuffle([...deck.items]).slice(0,deck.limit);
         const choices={}, keys={};
         for(const id of order){
             if(deck.paper){keys[id]=deck.paper.keys[id];continue}
+            if(deck.kind==='case'){keys[id]='ABCDE'[D.stories[id].ans];continue}
+            if(deck.kind==='theme'){
+                const k=themeIndex(id);
+                choices[id]=shuffle([k,...shuffle(themeNames.map((_,i)=>i).filter(i=>i!==k)).slice(0,3)]);
+                keys[id]='ABCD'[choices[id].indexOf(k)];
+                continue;
+            }
             const wrong=shuffle(deck.items.filter(k=>D.words[k].m!==D.words[id].m)).slice(0,3);
             choices[id]=shuffle([...wrong,id]);
             keys[id]='ABCD'[choices[id].indexOf(id)];
         }
         run=attempts[keyFor(deck)]={order,choices,keys,picks,checked:{...prev.checked},flags:{},visits:[],finished:!!prev.finished,index:0};
-        if(mode==='Mock'){run.minutes=deck.minutes;run.deadline=Date.now()+run.minutes*60000;}
+        if(timed()){run.minutes=deck.minutes;run.deadline=Date.now()+run.minutes*60000;}
     }
     questions=run.order;
     index=run.index;
@@ -126,14 +155,21 @@ function start(fresh=false) {
     else enter(index);
 }
 const saveRun=()=>write(historyKey,attempts);
-const expired=()=>mode==='Mock'&&!run.finished&&Date.now()>=run.deadline;
-const elapsed=v=>v.ms+(visit===v?Math.max(0,Math.min(Date.now(),run.deadline||Infinity)-v.start):0);
-function leave(){
+const expired=()=>timed()&&!run.finished&&Date.now()>=run.deadline;
+// Save partial visits too, in case the browser closes before navigation.
+function checkpoint(){
     if(!visit)return;
-    visit.ms=elapsed(visit);
+    visit.ms=Math.max(0,Math.min(Date.now(),run.deadline||Infinity)-visit.start);
     visit.answer=run.picks[visit.id];
     visit.flag=run.flags[visit.id];
-    visit=null;saveRun();
+    saveRun();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
+setInterval(checkpoint,10000);
+function leave(){
+    if(!visit)return;
+    checkpoint();
+    visit=null;
 }
 function enter(i){
     leave();
@@ -143,23 +179,61 @@ function enter(i){
         visit={id:questions[i],start:Date.now(),ms:0};
         run.visits.push(visit);saveRun();
     }
-    question(true);scrollTo(0,0);
+    question(true);root.querySelector(".content")?.classList.add("arrive");scrollTo(0,0);
 }
 function score(a){
     const answered=a.order.filter(k=>a.picks[k]);
     const correct=answered.filter(k=>a.picks[k]===a.keys[k]).length;
     return {answered:answered.length,correct,accuracy:answered.length?Math.round(100*correct/answered.length):0};
 }
-function finish(){leave();run.finished=true;saveRun();results()}
+function finish(){
+    leave();
+    run.finished=true;
+    if(!deck.paper){
+        questions.forEach(recordAnswer);
+        if(deck===mixed)progress.bossBest=Math.max(progress.bossBest||0,score(run).correct);
+        storeProgress();
+    }
+    saveRun();results();
+}
 function state(id){
     if(!run.picks[id])return run.visits.some(v=>v.id===id)?'blank':'unseen';
     if(!run.finished&&!run.checked[id])return 'picked';
     return run.picks[id]===run.keys[id]?'good':'bad';
 }
+function timeChart(){
+    const totals=new Map();
+    for(const {id,ms} of run.visits){
+        totals.set(id,(totals.get(id)||0)+ms);
+    }
+    const spent=[...totals.values()].reduce((sum,t)=>sum+t,0);
+    const peak=Math.max(0,...totals.values());
+    const step=([1,2,5,10,15,30,60,90,120,180,300,600,900].find(s=>s*4000>=peak)
+        || Math.ceil(peak/240000)*60)*1000;
+    const labels={good:'Correct',bad:'Incorrect',blank:'Skipped',unseen:'Unopened'};
+    const bars=questions.map((id,i)=>{
+        const ms=totals.get(id), outcome=state(id);
+        const time=ms===undefined?'—':ms>0&&ms<1000?'<1s':clock(ms);
+        const title='Q'+number(id)+' · '+labels[outcome]+' · '+(ms===undefined?'No recorded time':time);
+        return `<button class="time-bar" data-action="jump" data-value="${i}" title="${esc(title)}" aria-label="${esc(title)}"
+            style="--size:${(ms||0)*100/(4*step)}%">
+            <span class="duration">${esc(time)}</span>
+            <span class="column ${outcome} ${ms===undefined?'missing':''}"></span>
+            <span class="qid">Q${number(id)}</span></button>`;
+    }).join('');
+    return `<section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2>Time per question</h2>
+        <p>${clock(spent)} recorded · ${totals.size} of ${questions.length} questions timed${peak?' · Longest '+clock(peak)+' on Q'+number(questions.find(id=>totals.get(id)===peak)):''}</p>
+        <div class="filters"><b class="good">Correct</b><b class="bad">Incorrect</b><b class="blank">Skipped</b>
+        ${totals.size<questions.length?'<span>— No recorded time</span>':''}</div>
+        <div class="plot">
+        ${[0,1,2,3,4].map(i=>`<div class="tick" style="bottom:${25*i}%"><span>${clock(i*step)}</span></div>`).join('')}
+        ${bars}</div>
+        <small>Minutes : seconds · All visits combined · Select a question to review</small></section>`;
+}
 function results(){
     view='results';
     const {answered,correct,accuracy}=score(run), total=questions.length;
-    const spent=run.visits.reduce((n,v)=>n+v.ms,0);
+
     const ring=(label,text,p)=>`<div class="ring" style="--fill:${p*3}deg"><div><small>${label}</small>${text}</div></div>`;
     root.innerHTML=header(btn('← Library','home')+`<b>${esc(deck.title)} · ${mode} review</b>`)+`
     <section class="box result"><small>Overall result</small><h1>${answered} of ${total} attempted</h1>
@@ -167,11 +241,7 @@ function results(){
     <div class="filters">${btn('See explanations →','review','','red')}${btn('Retake','retake')}</div>
     <div class="summary">${ring('Correct',correct+' / '+total,100*correct/total)}${ring('Accuracy',answered?accuracy+'%':'—',accuracy)}
     ${btn('View full analysis →','jump',0,'red')}</div></section>
-    <section class="box"><h2>Your attempt, minute by minute</h2>
-    <p>${clock(spent)} recorded · ${new Set(run.visits.map(v=>v.id)).size} of ${total} opened</p>
-    <div class="filters"><b class="good">Correct</b><b class="bad">Incorrect</b><b class="blank">Skipped</b></div>
-    <div class="timeline">${run.visits.map(v=>`<button class="${state(v.id)}" style="flex-grow:${v.ms}" data-action="jump" data-value="${questions.indexOf(v.id)}">Q${number(v.id)}<br>${clock(v.ms)}</button>`).join('')||'No timing data for this attempt.'}</div>
-    <p>Each block represents a visit, colored by the final answer. Select a block to review it.</p></section>`;
+    ${timeChart()}`;
     scrollTo(0,0);
 }
 function number(id){return deck.paper?id:questions.indexOf(id)+1}
@@ -182,7 +252,7 @@ function question(newVisit=false){
     const id=questions[index], p=deck.paper, w=D.words[id];
     const openContext=root.querySelector(".context")?.open??true;
     const c=p?.cases.find(c=>c.nums.some(n=>String(n)===id));
-    const q=p?p.questions[id]:{
+    const q=p?p.questions[id]:deck.kind?drillQuestion(id):{
         prompt:'Which definition matches “'+w.w+'”?',
         options:Object.fromEntries(run.choices[id].map((k,i)=>['ABCD'[i],D.words[k].m])),
         explanation:w.w+' — '+w.m
@@ -192,7 +262,7 @@ function question(newVisit=false){
     const palette=questions.map((k,i)=>btn(number(k),'jump',i,state(k)+(i===index?' current':'')+(run.flags[k]?' flagged':''))).join('');
     const states={good:'Correct',bad:'Incorrect',blank:'Skipped',unseen:'Unopened',picked:'Answered'};
     root.innerHTML=header(btn(run.finished?'← Results':'← Library',run.finished?'results':'home')+
-        `<b>${esc(deck.title)} · ${mode}</b>`+(mode==='Mock'&&!run.finished?'<strong id="timer"></strong>':''))+`
+        `<b>${esc(deck.title)} · ${mode}</b>`+(timed()&&!run.finished?'<strong id="timer"></strong>':''))+`
     <section class="box exam"><div class="content">
     <div class="filters"><a class="mobile" href="#palette">Palette ↓</a><h2>Question ${number(id)}</h2>
     ${locked?`<b class="${state(id)}">${states[state(id)]}</b>`:''}
@@ -206,8 +276,8 @@ function question(newVisit=false){
     ${locked?`<div class="answers"><div class="${selected===key?'good':'bad'}"><small>Your answer</small>${selected||'Skipped'}</div><div class="good"><small>Correct answer</small>${key}</div></div>
     ${btn(explanation?'Hide explanation':'View explanation →','explain','','red')}
     ${explanation?`<p>${esc(q.explanation||'Only the answer key is available for this question.')}</p>${tables(q.solutionTables)}<p>${esc(q.note)}</p>${p?'<small>'+esc(p.file)+' · Key page '+esc(p.keyPage||q.page||'—')+'</small>':''}`:''}
-    ${!p?btn(known[id]?'✓ Learned':'Mark learned','known',id):''}`:
-    btn('Clear','clear','','',!selected)+(mode==='Practice'?btn('Check answer','check','','red',!selected):'')}
+    ${!p&&!deck.kind?btn(known[id]?'✓ Learned':'Mark learned','known',id):''}`:
+    btn('Clear','clear','','',!selected)+(!timed()?btn('Check answer','check','','red',!selected):'')}
     <div class="filters bottom">${btn('← Previous','jump',index-1,'',index===0)}<div class="push"></div>
     ${index<questions.length-1?btn('Next →','jump',index+1,'red'):btn(run.finished?'Results':'Finish',run.finished?'results':'submit','','red')}</div></div>
     <aside id="palette"><small>Question palette · ${questions.length}</small>
@@ -217,7 +287,7 @@ function question(newVisit=false){
     tick();
 }
 function tick(){
-    if(view!=='question'||run.finished||mode!=='Mock')return;
+    if(view!=='question'||run.finished||!timed())return;
     if(expired()){finish();return}
     document.querySelector('#timer').textContent=clock(run.deadline-Date.now()+999)+' left';
 }
@@ -237,13 +307,14 @@ root.addEventListener('click',e=>{
     const id=questions?.[index];
     switch(action){
         case 'home':leave();search='';filter='All';library();return;
-        case 'subject':subject=value;mode=value==='Vocab'?'Learn':'Practice';search='';filter='All';library();return;
+        case 'subject':subject=value;mode=value==='Vocab'?'Learn':value==='Drills'?'Cases':'Practice';search='';filter='All';library();return;
         case 'mode':mode=value;filter='All';library();return;
         case 'filter':filter=value;library();return;
-        case 'open':deck=[...pyqs,...vocab].find(d=>d.id===value);start();return;
+        case 'open':deck=[...pyqs,...caselets,...vocab,...drillSets].find(d=>d.id===value);start();return;
+        case 'quick':deck=quick;mode='Practice';start();return;
         case 'quiz':mode='Practice';start();return;
         case 'known':
-            known[value]=!known[value];write(profileKey,profile);
+            known[value]=!known[value];if(known[value])delete progress.missed[value];storeProgress();
             if(view==='learn'){wordCards();return}break;
         case 'jump':if(+value!==index||view==='results')enter(+value);else scrollTo(0,0);return;
         case 'results':results();return;
@@ -252,16 +323,16 @@ root.addEventListener('click',e=>{
         case 'flag':run.flags[id]=!run.flags[id];break;
         case 'pick':run.picks[id]=value;break;
         case 'clear':delete run.picks[id];break;
-        case 'check':run.checked[id]=true;break;
+        case 'check':run.checked[id]=true;recordAnswer(id);storeProgress();break;
         case 'explain':explanation=!explanation;break;
         case 'submit':if(confirm('Submit '+score(run).answered+' of '+questions.length+' answered questions and see results?'))finish();return;
-        default:return;
+        default:return activity(action,value);
     }
-    saveRun();question();
+    if(visit)checkpoint();
+    question();
 });
 document.addEventListener('keydown',e=>{
     if(view!=='question'||e.target.matches('select,input')||e.altKey||e.ctrlKey||e.metaKey)return;
     const next=index+({ArrowRight:1,ArrowLeft:-1,ArrowDown:5,ArrowUp:-5}[e.key]??NaN);
     if(next>=0&&next<questions.length){e.preventDefault();enter(next)}
 });
-library();
