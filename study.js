@@ -95,7 +95,7 @@ function cards() {
         <div class="deck-top"><div><small>${d.range?'Caselet · Q'+esc(d.range):d.paper?'XAT · DM':'Topic '+(+d.id.slice(1)+1)}</small>
         <h3>${esc(d.paper&&!d.range?d.id:d.title)}</h3></div></div>
         <div class="meta">${d.items.length} ${learn?'words':'questions'}${d.paper&&!d.range?' · '+d.paper.cases.length+' caselets':''}
-        · ${learn?count+' learned':timed()?d.minutes+' min':'Untimed'}</div>
+        · ${learn?count+' learned':timed()?d.minutes+' min' :'No time limit'}</div>
         <div class="push"></div>
         <div class="meter"><i style="width:${100*done/d.items.length}%"></i></div>
         <div class="deck-foot"><span>${a?.finished&&!learn?score(a).correct+' correct':state==='In progress'?done+' / '+d.items.length:state}</span>
@@ -175,7 +175,9 @@ function leave(){
     checkpoint();
     visit=null;
 }
+let reviewSource='results';
 function enter(i){
+    if(view!=='question')reviewSource=view==='analysis'?'analysis':'results';
     leave();
     index=i;view='question';explanation=false;
     if(!run.finished){
@@ -258,20 +260,6 @@ function timeChart(){
         <div class="push"></div><select aria-label="Sort questions" id="sort-review"><option value="order">Question order</option><option value="slow">Longest first</option><option value="fast">Shortest first</option></select></div>
         <div id="review-rows">${rows}</div><p id="no-rows" hidden>No questions in this group.</p></section>`;
 }
-function results(){
-    view='results';
-    const {answered,correct,accuracy}=score(run), total=questions.length;
-
-    root.innerHTML=header(btn('← Library','home')+`<b>${esc(deck.title)} · ${mode} review</b>`)+`
-    <section class="box result">
-    <div><small>Attempt report</small><h1>${answered} of ${total} attempted</h1>
-    <div class="filters">${btn('See explanations →','review','','red')}${btn('Retake','retake')}</div></div>
-    <div class="stamp"><strong>${answered?accuracy+'%':'—'}</strong>Accuracy</div>
-    <div class="score-strip">${[['Correct',correct,'good'],['Incorrect',answered-correct,'bad'],['Skipped',total-answered,'blank']].map(([name,n,cls])=>
-        btn(`<strong>${n}</strong> ${name} ↘`,'focus',name,cls,n===0)).join('')}</div></section>
-    ${timeChart()}`;
-    scrollTo(0,0);
-}
 function number(id){return deck.paper?id:questions.indexOf(id)+1}
 function tables(list=[]){
     return list.map(t=>`<div class="scroll"><table><caption>${esc(t.caption)}</caption>${t.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</table></div>`).join('');
@@ -289,8 +277,9 @@ function question(newVisit=false){
     const visits=run.visits.filter(v=>v.id===id);
     const palette=questions.map((k,i)=>btn(number(k),'jump',i,state(k)+(i===index?' current':'')+(run.flags[k]?' flagged':''))).join('');
     const states={good:'Correct',bad:'Incorrect',blank:'Skipped',unseen:'Unopened',picked:'Answered'};
-    root.innerHTML=header(btn(run.finished?'← Results':'← Library',run.finished?'results':'home')+
-        `<b>${esc(deck.title)} · ${mode}</b>`+(timed()&&!run.finished?'<strong id="timer"></strong>':''))+`
+    const backLabel=reviewSource==='analysis'?'Full analysis':'Results';
+    root.innerHTML=header(btn(run.finished?'← '+backLabel:'← Library',run.finished?reviewSource:'home')+
+        `<b>${esc(deck.title)} · ${mode}</b>`+((timed()||mode==="Practice")&&!run.finished?'<strong id="timer" role="timer"></strong>':''))+`
     <section class="box exam"><div class="content">
     <div class="filters"><a class="mobile" href="#palette">Palette ↓</a><h2>Question ${number(id)}</h2>
     ${locked?`<b class="${state(id)}">${states[state(id)]}</b>`:''}
@@ -307,15 +296,28 @@ function question(newVisit=false){
     ${!p&&!deck.kind?btn(known[id]?'✓ Learned':'Mark learned','known',id):''}`:
     btn('Clear','clear','','',!selected)+(!timed()?btn('Check answer','check','','red',!selected):'')}
     <div class="filters bottom">${btn('← Previous','jump',index-1,'',index===0)}<div class="push"></div>
-    ${index<questions.length-1?btn('Next →','jump',index+1,'red'):btn(run.finished?'Results':'Finish',run.finished?'results':'submit','','red')}</div></div>
+    ${index<questions.length-1?btn('Next →','jump',index+1,'red'):btn(run.finished?backLabel:'Finish',run.finished?reviewSource:'submit','','red')}</div></div>
     <aside id="palette"><small>Question palette · ${questions.length}</small>
     <p>${Object.entries(states).map(([s,label])=>[questions.filter(k=>state(k)===s).length,label]).filter(([n])=>n).map(([n,l])=>n+' '+l).join(' · ')}</p>
     <div class="palette">${palette}</div><p>● Purple dot indicates a review flag</p>
-    ${run.finished?btn('Back to results','results'):btn('Submit attempt','submit','','red')}</aside></section>`;
+    ${run.finished?btn('Back to '+backLabel.toLowerCase(),reviewSource):btn('Submit attempt','submit','','red')}</aside></section>`;
     tick();
 }
 function tick(){
-    if(view!=='question'||run.finished||!timed())return;
+    if(view!=='question'||run.finished)return;
+    if(mode==='Practice'){
+        if(!visit)return;
+        let total=0, current=0;
+        const now=Date.now();
+        for(const v of run.visits){
+            const ms=v===visit?Math.max(0,now-v.start):v.ms;
+            total+=ms;
+            if(v.id===visit.id)current+=ms;
+        }
+        document.querySelector('#timer').textContent='Total '+clock(total)+'  ·  Q'+number(visit.id)+' '+clock(current);
+        return;
+    }
+    if(!timed())return;
     if(expired()){finish();return}
     document.querySelector('#timer').textContent=clock(run.deadline-Date.now()+999)+' left';
 }
@@ -373,7 +375,11 @@ root.addEventListener('click',e=>{
         case 'known':
             known[value]=!known[value];if(known[value])delete progress.missed[value];storeProgress();
             if(view==='learn'){wordCards();return}break;
-        case 'jump':if(+value!==index||view==='results')enter(+value);else scrollTo(0,0);return;
+        case 'analysis':fullAnalysis();return;
+        case 'chart':
+            for(const button of root.querySelectorAll('[data-action=chart]'))button.classList.toggle('red',button===b);
+            root.querySelector('#distribution').innerHTML=analysisChart(value);return;
+        case 'jump':if(+value!==index||view!=='question')enter(+value);else scrollTo(0,0);return;
         case 'results':results();return;
         case 'review':enter(Math.max(0,questions.findIndex(k=>state(k)==='bad')));explanation=true;question();document.querySelector('.answers')?.scrollIntoView();return;
         case 'retake':if(confirm('Replace this result and start again?'))start(true);return;
