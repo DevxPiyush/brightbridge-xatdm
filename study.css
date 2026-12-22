@@ -9,7 +9,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0}
-main{max-width:1950px;margin:auto;padding:20px clamp(14px,1.7vw,34px) 50px}
+main{width:100%;max-width:2100px;margin:auto;padding:30px 5% 70px}
 header,.filters,.intro,.summary,.answers,.row,.tabs,.brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 header{margin-bottom:24px}
 .push{flex:1}
@@ -44,7 +44,7 @@ h3{font-size:18px}
 .library .filters button:nth-child(3):not(.red) strong{color:#935cdc}
 .library .filters button:nth-child(4):not(.red) strong{color:#169d91}
 input{max-width:100%;font-weight:500}
-#cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:15px}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,2vw,40px)}
 article{display:flex;flex-direction:column;min-height:clamp(235px,15.5vw,300px);padding:15px;border-width:3px;font-weight:500}
 article h3{margin-bottom:10px}
 article button{padding:8px;margin:16px 1px 2px;font-size:15px}
@@ -78,7 +78,7 @@ summary{font-weight:750}
 .content>button:not(.option){margin:6px 10px 6px 0}
 table{border-collapse:collapse}
 td{padding:6px;border:1px solid var(--line)}
-@media(max-width:1350px){#cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 @media(max-width:1060px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.exam{padding:18px;gap:16px}}
 @media(max-width:850px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.exam{grid-template-columns:100%}aside{position:static}.palette{grid-template-columns:repeat(7,1fr)}.box{padding:14px}.intro{gap:12px}.library .filters button{flex:1;min-width:90px}}
 @media(max-width:580px){
@@ -156,7 +156,7 @@ td{padding:6px;border:1px solid var(--line)}
 }
 [data-theme=dark]{--bg:#17161b;--paper:#24232a;--ink:#fffdf4;--edge:#928f9c;--shadow:#050506;--muted:#cbc7d5;--line:#514e5a}
 body{background-image:radial-gradient(color-mix(in srgb,var(--ink) 10%,transparent) 1px,transparent 1.2px);background-size:18px 18px;min-height:100vh}
-main{max-width:1490px;padding:24px 4% 70px}
+
 .brand{width:auto;letter-spacing:-1.3px;font-weight:950}
 .brand span{background:var(--lemon);color:#19171c;border-radius:9px;transform:rotate(-9deg)}
 button,select,a,input,.tabs,.box,article,.answers>div{border-radius:9px}
@@ -179,7 +179,7 @@ button:enabled:active,a:active{transform:translate(3px,3px);box-shadow:none}
 .library .filters button{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;padding:10px 14px;border:2px solid var(--edge);box-shadow:3px 3px var(--shadow);background:var(--paper)}
 .library .filters button.red{background:var(--lilac);border-color:#19171c}
 .library .filters strong{font-size:15px;color:inherit!important;order:2}
-#cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+
 article{min-height:220px;box-shadow:5px 5px var(--shadow);padding:20px;border-width:2px;transition:transform .18s}
 article:hover{transform:translateY(-3px)}
 .deck{--accent:var(--mint);position:relative;overflow:hidden}
@@ -249,7 +249,7 @@ h2 i{display:inline-block;background:var(--lemon);color:#19171c;border:2px solid
     .breakdown-tools .tabs{flex-wrap:wrap;width:100%}
 }
 @media(max-width:650px){
-    main{padding:14px 17px 48px 12px}
+    main{padding:18px 20px 48px 16px}
     .brand{font-size:19px;padding:0}
     .brand span{width:35px;height:35px;font-size:24px}
     .tabs{width:100%;gap:2px}
@@ -284,11 +284,18 @@ h2 i{display:inline-block;background:var(--lemon);color:#19171c;border:2px solid
     header:has(#timer) select{margin-left:auto}
 }
 
-/* Full-width study workspace */
-main{max-width:none;width:100%;padding-inline:clamp(14px,2.2vw,52px)}
+/* Wide screens */
+@media(min-width:1480px){
+    #cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 .recall{max-width:none}
 @media(min-width:1280px){
-    #cards{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+    header{margin-bottom:34px}
+    .box{margin-bottom:36px}
+    .group-list{gap:26px}
+    .library .filters{gap:18px;margin:34px 0 30px}
+    article{min-height:260px;padding:clamp(24px,1.65vw,32px)}
+    .meter{margin:24px 0 20px}
     .exam{grid-template-columns:minmax(0,1fr) clamp(310px,21vw,430px)}
 }
 .report{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:clamp(16px,2vw,36px)}
