@@ -51,7 +51,7 @@ const btn = (label, action, value='', cls='', disabled=false) =>
     `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${label}</button>`;
 const segment = (values,current,action) => `<div class="tabs">${values.map(v=>btn(v,action,v,v===current?'red':'')).join('')}</div>`;
 function header(extra='') {
-    return `<header><button class="brand" data-action="home"><span aria-hidden="true">✦</span> BrightBridge</button>
+    return `<header><button class="brand" data-action="home"><span aria-hidden="true">✱</span> BrightBridge</button>
         ${extra}<div class="push"></div>${themePicker()}</header>`;
 }
 function status(d) {
@@ -68,7 +68,7 @@ function library() {
     if(subject==='Progress')return dashboard();
     const words=subject==='Vocab', decks=words?vocab:mode==='Caselets'?caselets:pyqs;
     root.innerHTML=header(subjects())+`
-    <section class="intro box">${sky()}<div class="hero-text"><small>${words?"02 / Word bank":"01 / Past papers"}</small>
+    <section class="intro box"><div class="hero-text"><small>${words?"02 / Word bank":"01 / Past papers"}</small>
     <h1>${words?'Vocabulary':'XAT Decision Making'}</h1>
     ${words?D.words.length+' words across '+decks.length+' topics · '+D.words.filter(w=>known[w.id]).length+' learned':
     decks.length+(mode==='Caselets'?' timed caselets · ':' past papers · ')+decks.reduce((n,d)=>n+d.items.length,0)+' questions with answer keys'}</div>
@@ -92,7 +92,7 @@ function cards() {
         const done=learn?count:a?.finished?d.items.length:Object.keys(a?.picks||{}).length;
         const label=learn?'Study words':state==='Completed'?'View results':state==='New'?'Start':'Resume';
         return `<article class="deck" style="--delay:${Math.min(i,8)*35}ms">
-        <div class="deck-top">${emblem(d.id)}<div><small>${d.range?'Caselet · Q'+esc(d.range):d.paper?'XAT · DM':'Topic '+(+d.id.slice(1)+1)}</small>
+        <div class="deck-top"><div><small>${d.range?'Caselet · Q'+esc(d.range):d.paper?'XAT · DM':'Topic '+(+d.id.slice(1)+1)}</small>
         <h3>${esc(d.paper&&!d.range?d.id:d.title)}</h3></div></div>
         <div class="meta">${d.items.length} ${learn?'words':'questions'}${d.paper&&!d.range?' · '+d.paper.cases.length+' caselets':''}
         · ${learn?count+' learned':timed()?d.minutes+' min':'Untimed'}</div>
@@ -235,15 +235,15 @@ function timeChart(){
     const rows=questions.map((id,i)=>{
         const text=deck.paper?deck.paper.questions[id].prompt:deck.kind?drillQuestion(id).prompt:D.words[id].w;
         const ms=totals.get(id);
-        return `<button class="review-row" data-action="jump" data-value="${i}">
-            <b class="${state(id)}">Q${number(id)}</b><span>${esc(text)}</span>
+        return `<button data-outcome="${state(id)}" data-time="${ms??-1}" data-flag="${!!run.flags[id]}" class="review-row" data-action="jump" data-value="${i}">
+            <b class="${state(id)}">Q${number(id)}${run.flags[id]?" ⚑":""}</b><span>${esc(text)}</span>
             <span>Your answer <b>${esc(run.picks[id]||'—')}</b> · Key <b>${esc(run.keys[id])}</b></span>
             <span>${ms===undefined?'No time saved':ms>0&&ms<1000?'&lt;1s':clock(ms)}</span></button>`;
     }).join('');
-    return `<section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2>All ${questions.length} questions</h2>
+    return `<section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2><i>01</i> Answer sheet · ${questions.length} questions</h2>
         <p>Select a question to review your answer and the answer key.</p>
         <div class="answer-grid">${overview}</div>
-        <h3>Time per question</h3>
+        </section><section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2><i>02</i> Time per question</h2>
         ${missing?`<p class="time-note">Your answers are saved. Timing was unavailable for ${missing} answered question${missing===1?'':'s'}. A dash means no time was recorded.</p>`:''}
         <p>${clock(spent)} recorded · ${totals.size} of ${questions.length} questions timed${peak?' · Longest '+clock(peak)+' on Q'+number(questions.find(id=>totals.get(id)===peak)):''}</p>
         <div class="filters"><b class="good">Correct</b><b class="bad">Incorrect</b><b class="blank">Skipped</b>
@@ -252,19 +252,23 @@ function timeChart(){
         ${[0,1,2,3,4].map(i=>`<div class="tick" style="bottom:${25*i}%"><span>${clock(i*step)}</span></div>`).join('')}
         ${bars}</div>
         <small>Minutes : seconds · All visits combined · Select a question to review</small>`:''}</section>
-        <section class="box"><h2>Question breakdown</h2>${rows}</section>`;
+        <section class="box" id="breakdown"><h2><i>03</i> Question breakdown</h2>
+        <div class="filters breakdown-tools">
+        ${segment(['All','Correct','Incorrect','Skipped','Flagged'],'All','narrow')}
+        <div class="push"></div><select aria-label="Sort questions" id="sort-review"><option value="order">Question order</option><option value="slow">Longest first</option><option value="fast">Shortest first</option></select></div>
+        <div id="review-rows">${rows}</div><p id="no-rows" hidden>No questions in this group.</p></section>`;
 }
 function results(){
     view='results';
     const {answered,correct,accuracy}=score(run), total=questions.length;
 
-    const ring=(label,text,p)=>`<div class="ring" style="--fill:${p*3}deg"><div><small>${label}</small>${text}</div></div>`;
     root.innerHTML=header(btn('← Library','home')+`<b>${esc(deck.title)} · ${mode} review</b>`)+`
-    <section class="box result"><small>Overall result</small><h1>${answered} of ${total} attempted</h1>
-    <p>${correct} correct · ${answered-correct} incorrect · ${total-answered} skipped</p>
-    <div class="filters">${btn('See explanations →','review','','red')}${btn('Retake','retake')}</div>
-    <div class="summary">${ring('Correct',correct+' / '+total,100*correct/total)}${ring('Accuracy',answered?accuracy+'%':'—',accuracy)}
-    ${btn('View full analysis →','jump',0,'red')}</div></section>
+    <section class="box result">
+    <div><small>Attempt report</small><h1>${answered} of ${total} attempted</h1>
+    <div class="filters">${btn('See explanations →','review','','red')}${btn('Retake','retake')}</div></div>
+    <div class="stamp"><strong>${answered?accuracy+'%':'—'}</strong>Accuracy</div>
+    <div class="score-strip">${[['Correct',correct,'good'],['Incorrect',answered-correct,'bad'],['Skipped',total-answered,'blank']].map(([name,n,cls])=>
+        btn(`<strong>${n}</strong> ${name} ↘`,'focus',name,cls,n===0)).join('')}</div></section>
     ${timeChart()}`;
     scrollTo(0,0);
 }
@@ -323,6 +327,33 @@ root.addEventListener('input',e=>{
     search=e.target.value;
     if(view==='learn')wordCards();else cards();
 });
+function filterReview(value){
+    const rows=root.querySelectorAll('.review-row');
+    let count=0;
+    for(const row of rows){
+        const {outcome,flag}=row.dataset;
+        row.hidden=!({All:true,Correct:outcome==='good',Incorrect:outcome==='bad',Skipped:['blank','unseen'].includes(outcome),Flagged:flag==='true'})[value];
+        if(!row.hidden)count++;
+    }
+    root.querySelector('#no-rows').hidden=!!count;
+    for(const button of root.querySelectorAll('[data-action=narrow]')){
+        const active=button.dataset.value===value;
+        button.classList.toggle('red',active);
+        button.setAttribute('aria-pressed',active);
+    }
+}
+root.addEventListener('change',e=>{
+    if(e.target.id!=='sort-review')return;
+    const list=root.querySelector('#review-rows');
+    const byTime=e.target.value;
+    const rows=[...list.children].sort((a,b)=>{
+        const x=+a.dataset.time,y=+b.dataset.time;
+        if(byTime==='order'||x===y)return a.dataset.value-b.dataset.value;
+        if(x<0||y<0)return x<0?1:-1;
+        return byTime==='slow'?y-x:x-y;
+    });
+    list.append(...rows);
+});
 root.addEventListener('click',e=>{
     const b=e.target.closest('[data-action]');
     if(!b)return;
@@ -330,6 +361,8 @@ root.addEventListener('click',e=>{
     const {action,value}=b.dataset;
     const id=questions?.[index];
     switch(action){
+        case 'narrow':filterReview(value);return;
+        case 'focus':filterReview(value);root.querySelector('#breakdown').scrollIntoView();return;
         case 'home':leave();search='';filter='All';library();return;
         case 'subject':subject=value;mode=value==='Vocab'?'Learn':value==='Drills'?'Cases':'Practice';search='';filter='All';library();return;
         case 'mode':mode=value;filter='All';library();return;

@@ -64,7 +64,7 @@ function drillQuestion(id){
 function drills(){
     const flows=mode==='Sequences';
     const list=flows?D.flows:mode==='Themes'?themeSets:[mixed,...caseSets];
-    root.innerHTML=header(subjects())+`<section class="intro box">${sky()}<div class="hero-text"><small>03 / Applied practice</small><h1>Decision drills</h1>
+    root.innerHTML=header(subjects())+`<section class="intro box"><div class="hero-text"><small>03 / Applied practice</small><h1>Decision drills</h1>
     ${flows?'Rebuild processes and reporting chains in order.':mode==='Themes'?'Identify case themes using the study guide classifications.':'Work through original workplace scenarios individually or as a mixed test.'}</div>
     ${segment(['Cases','Sequences','Themes'],mode,'mode')}</section>
     <section class="box library"><div id="cards">${list.map((d,i)=>{
@@ -103,7 +103,7 @@ function flash(reveal=false){
 }
 function dashboard(){
     const complete=Object.values(attempts).filter(a=>a.finished);
-    root.innerHTML=header(subjects())+`<section class="intro box">${sky()}<div class="hero-text"><small>04 / Overview</small><h1>Study progress</h1>${complete.length} completed attempts</div></section><section class="box"><h2>Performance</h2>
+    root.innerHTML=header(subjects())+`<section class="intro box"><div class="hero-text"><small>04 / Overview</small><h1>Study progress</h1>${complete.length} completed attempts</div></section><section class="box"><h2>Performance</h2>
     ${row('Words learned',D.words.filter(w=>known[w.id]).length+' / '+D.words.length)}
     ${row('Vocabulary accuracy',(progress.wins||0)+' / '+(progress.battles||0))}
     ${row('Best vocabulary streak',progress.bestStreak||0)}${row('Workplace cases solved',Object.values(profile.missions).filter(Boolean).length+' / 12')}
