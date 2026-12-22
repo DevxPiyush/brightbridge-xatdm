@@ -2446,7 +2446,7 @@
 
         @keyframes bbEnter {
             from {
-                opacity: 0;
+                opacity: .95;
                 transform: translateY(10px);
             }
 
@@ -3422,7 +3422,7 @@
             <header class="bb-hud">
               <div class="bb-hud-inner">
                 <div>
-                  <div class="bb-brand">⚔ BrightBridge Chronicles</div>
+                  <div class="bb-brand"><span class="logo" aria-hidden="true">✸</span> BrightBridge Chronicles</div>
                   <div class="bb-small">
                     ${rankNames[rankIndex()]}
                   </div>
@@ -3491,13 +3491,13 @@
             function mapView() {
                 const next = D.stories.findIndex((_, i) => !st.missions[i]);
 
-                return heading(
-                    "The road to CEO",
-                    "Welcome to Corporate City",
-                    "Explore twelve territories. Meet mentors, collect skills and complete quests."
-                ) + `
-
-          <div class="bb-panel" style="margin-bottom:18px">
+                return `
+          <div class="city">
+            <div class="bb-eyebrow">★ The road to CEO</div>
+            <h1>Corporate City</h1>
+            <div>Explore 12 territories, meet mentors and master decision making.</div>
+          </div>
+          <div class="bb-panel storyline">
             <div class="bb-flex bb-between">
               <div>
                 <div class="bb-eyebrow">Main storyline</div>
@@ -3517,6 +3517,7 @@
             ${progress(missionsDone(), 12)}
           </div>
 
+          <div class="territories"><h2>Territories</h2><span>Select a location to explore</span></div>
           <div class="bb-map" id="bbMap">
             ${locations.map((l, i) => `
                 <button
@@ -3527,7 +3528,7 @@
                     ondblclick="BB.enter(${i})"
                     aria-label="Select ${safe(l.title)}">
 
-                  <div class="bb-room-name">
+                  <div class="bb-room-name"><span>${String(i+1).padStart(2,"0")}</span>
                     ${safe(l.title)}
                   </div>
 
@@ -3548,7 +3549,7 @@
 
             <div id="bbPlayer">
               ${character("#b59afb")}
-              <div style="text-align:center;color:#f6cb72;
+              <div style="text-align:center;background:black;color:white;
                           font-size:10px;font-weight:900">
                 YOU
               </div>
@@ -3624,7 +3625,7 @@
 
                 const key = e.key.toLowerCase();
 
-                const columns = window.innerWidth <= 480
+                const columns = window.innerWidth <= 620
                     ? 2
                     : window.innerWidth <= 800 ? 3 : 4;
 
@@ -3785,7 +3786,7 @@
                 Complete the story, all department words
                 and associated flowcharts.
               </p>
-              <strong style="color:#f6cb72">
+              <strong>
                 ${badgeEarned(room) ? "Badge earned!" : "Not yet unlocked"}
               </strong>
             </div>
@@ -5042,6 +5043,7 @@
 
 
     <script src="./brightbridge-pyq-text.js"></script>
+    <link rel="stylesheet" href="arcade.css">
 
     <!-- END OF PYQ CORNER -->
 
