@@ -4,6 +4,42 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <script>
+        const themePicker = (() => {
+            const key = "brightbridge-theme";
+            const system = matchMedia("(prefers-color-scheme: dark)");
+            const modes = { auto: "◐ Auto", light: "☀ Light", dark: "☾ Dark" };
+            let mode = "auto";
+            try {
+                const saved = localStorage.getItem(key);
+                if (saved === "light" || saved === "dark") mode = saved;
+            } catch {}
+
+            function apply() {
+                const root = document.documentElement;
+                root.dataset.theme = mode === "auto" ? (system.matches ? "dark" : "light") : mode;
+                root.style.colorScheme = root.dataset.theme;
+                document.querySelectorAll(".theme-picker").forEach(select => select.value = mode);
+            }
+            apply();
+            system.addEventListener("change", apply);
+            document.addEventListener("change", event => {
+                if (!event.target.matches(".theme-picker")) return;
+                mode = event.target.value;
+                apply();
+                try {
+                    if (mode === "auto") localStorage.removeItem(key);
+                    else localStorage.setItem(key, mode);
+                } catch {}
+            });
+
+            return () => `<select class="theme-picker" aria-label="Color theme" title="Auto follows your device theme">
+                ${Object.entries(modes).map(([value, label]) =>
+                    `<option value="${value}" ${value === mode ? "selected" : ""}>${label}</option>`
+                ).join("")}
+            </select>`;
+        })();
+    </script>
     <title>BrightBridge · XAT DM Academy</title>
     <style>
         :root {
@@ -3445,6 +3481,7 @@
                     🔥 ${game.streak}
                   </div>
                 </div>
+                ${themePicker()}
               </div>
             </header>
 
@@ -3618,9 +3655,8 @@
             document.addEventListener("keydown", e => {
                 if (
                     screen !== "map" ||
-                    ["INPUT", "SELECT", "TEXTAREA", "BUTTON"]
-                        .includes(document.activeElement?.tagName) &&
-                    e.key === "Enter"
+                    e.target.matches?.("input, select, textarea") ||
+                    (e.target.matches?.("button") && e.key === "Enter")
                 ) return;
 
                 const key = e.key.toLowerCase();

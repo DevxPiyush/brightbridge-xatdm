@@ -157,3 +157,83 @@ body:has(.bb-nav [data-pyq-corner]) #pyq-launch {display:none}
 @media(prefers-reduced-motion:reduce) {
     #pyq-corner * {animation:none; transition:none}
 }
+
+.theme-picker {
+    cursor: pointer;
+    font: 800 14px system-ui, sans-serif;
+    padding: 8px;
+    background: white;
+    color: var(--black);
+    border: 2px solid var(--black);
+    border-radius: 7px;
+    box-shadow: 3px 3px var(--black);
+}
+.bb-stats {margin-left:auto}
+@media(max-width:980px) {
+    .bb-stats {order:1; width:100%; margin:0}
+    .theme-picker {margin-left:auto}
+}
+@media(max-width:440px) {
+    .bb-hud-inner {gap:9px}
+    .bb-brand {font-size:clamp(14px,4.3vw,18px)}
+    .logo {height:38px; width:38px; font-size:29px; margin-right:8px}
+    .theme-picker {font-size:12px; padding:7px 3px}
+}
+
+html[data-theme="dark"] {
+    --night: #15141d;
+    --panel: #252432;
+    --control: #363447;
+    --text: #fffaf0;
+    --edge: 3px solid #09080e;
+    --lift: 5px 5px #08070c;
+    --game-bg: var(--night);
+    background: var(--night);
+}
+[data-theme="dark"] :is(#bbGame,#pyq-corner) {
+    --game-text: var(--text);
+    --game-muted: #d1ccdf;
+    --game-purple: #c9afff;
+    --game-border: #646077;
+    color: var(--text);
+    background: radial-gradient(#343144 1px,transparent 1.2px) 0 0/18px 18px var(--night);
+}
+[data-theme="dark"] :is(.bb-hud,.pq-head,.bb-panel,.bb-knowledge,.pq-panel,.pq-stat) {
+    background: var(--panel);
+    border-color: #656079;
+}
+[data-theme="dark"] :is(.bb-brand,.bb-versus,.bb-arrow,.bb-year strong,.bb-node strong,#bbGame h1,#bbGame h2),
+[data-theme="dark"] #pyq-corner :is(h1,h2,h3,h4,strong,small,summary,.pq-prose,.pq-muted,.pq-kicker,.pq-gold,.pq-legend,.pq-source,.pq-table td,.pq-table th) {
+    color: var(--text);
+}
+[data-theme="dark"] :is(.theme-picker,.bb-btn:not(.active,.primary,.gold,[data-pyq-corner]),.bb-choice,.bb-year,.bb-dialogue,.bb-node,.bb-slot,.bb-arena,.bb-portrait,.bb-boss,.pq-diagram,.pq-earlier,.pq-table th,.pq-letter),
+[data-theme="dark"] #pyq-corner .pq-btn:not(.gold) {
+    background: var(--control);
+    color: var(--text);
+    border-color: #79748c;
+}
+[data-theme="dark"] :is(.bb-input,.bb-select,.pq-select) {
+    background: var(--night)!important;
+    color: var(--text)!important;
+    border-color: #79748c!important;
+}
+[data-theme="dark"] .city {background-color:#473782}
+[data-theme="dark"] :is(.logo,.bb-stat,.bb-btn.gold,.bb-btn.primary,.bb-btn.active,.bb-btn[data-pyq-corner]) {color:var(--black)}
+[data-theme="dark"] .bb-room {
+    color: var(--text);
+    background: color-mix(in srgb,var(--room-color) 21%,var(--night));
+    border-color: var(--room-color);
+}
+[data-theme="dark"] .bb-room-name span {color:var(--black); background:var(--room-color)}
+[data-theme="dark"] .bb-room.selected {border-color:var(--sun); box-shadow:var(--lift),inset 0 0 0 2px var(--sun)}
+[data-theme="dark"] :is(.bb-track,.pq-progress) {background:var(--night); border-color:#898398}
+[data-theme="dark"] :is(.bb-knowledge.collected,.bb-choice.correct,.bb-feedback,.pq-feedback),
+[data-theme="dark"] #pyq-corner .pq-btn.good {background:#154637; color:var(--text); border-color:var(--mint)}
+[data-theme="dark"] :is(.bb-choice.wrong,.bb-feedback.bad,.pq-feedback.bad),
+[data-theme="dark"] #pyq-corner .pq-btn.bad {background:#612a41; color:var(--text); border-color:#ff91ab}
+[data-theme="dark"] .bb-slot.filled,
+[data-theme="dark"] #pyq-corner .pq-btn:is(.pending,.on):not(.good,.bad) {background:#59468a; border-color:var(--lilac)}
+[data-theme="dark"] #bbGame :is(.bb-btn,.bb-choice,.bb-year):enabled:hover,
+[data-theme="dark"] #pyq-corner .pq-btn:enabled:hover {background:#ff97ca; color:var(--black)}
+[data-theme="dark"] :is(#bbGame,#pyq-corner) :focus-visible {outline-color:var(--sun)}
+[data-theme="dark"] #pyq-corner .pq-btn:enabled:hover small {color:var(--black)}
