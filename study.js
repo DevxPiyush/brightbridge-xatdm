@@ -145,10 +145,14 @@ function start(fresh=false) {
             choices[id]=shuffle([...wrong,id]);
             keys[id]='ABCD'[choices[id].indexOf(id)];
         }
-        run=attempts[keyFor(deck)]={order,choices,keys,picks,checked:{...prev.checked},flags:{},visits:[],finished:!!prev.finished,index:0};
+        run=attempts[keyFor(deck)]={order,choices,keys,picks,checked:{...prev.checked},flags:{},visits:prev.visits||[],finished:!!prev.finished,index:0};
         if(timed()){run.minutes=deck.minutes;run.deadline=Date.now()+run.minutes*60000;}
     }
     questions=run.order;
+    // Paper IDs have been stored both as numbers and strings.
+    const ids=new Map(questions.map(id=>[String(id),id]));
+    run.visits=(run.visits||[]).filter(v=>ids.has(String(v.id))&&Number.isFinite(v.ms)&&v.ms>=0)
+        .map(v=>({...v,id:ids.get(String(v.id))}));
     index=run.index;
     if(run.finished)results();
     else if(expired())finish();
@@ -211,6 +215,13 @@ function timeChart(){
     const step=([1,2,5,10,15,30,60,90,120,180,300,600,900].find(s=>s*4000>=peak)
         || Math.ceil(peak/240000)*60)*1000;
     const labels={good:'Correct',bad:'Incorrect',blank:'Skipped',unseen:'Unopened'};
+    const missing=questions.filter(id=>run.picks[id]&&!totals.has(id)).length;
+    const overview=questions.map((id,i)=>{
+        const outcome=state(id);
+        const label='Question '+number(id)+' · '+labels[outcome]+' · Your answer '+(run.picks[id]||'—')+' · Key '+run.keys[id];
+        return `<button class="answer-tile ${outcome}" data-action="jump" data-value="${i}" aria-label="${esc(label)}" title="${esc(label)}">
+            Q${number(id)}<strong>${esc(run.picks[id]||'—')} ${outcome==='good'?'✓':outcome==='bad'?'×':''}</strong></button>`;
+    }).join('');
     const bars=questions.map((id,i)=>{
         const ms=totals.get(id), outcome=state(id);
         const time=ms===undefined?'—':ms>0&&ms<1000?'<1s':clock(ms);
@@ -221,14 +232,27 @@ function timeChart(){
             <span class="column ${outcome} ${ms===undefined?'missing':''}"></span>
             <span class="qid">Q${number(id)}</span></button>`;
     }).join('');
-    return `<section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2>Time per question</h2>
+    const rows=questions.map((id,i)=>{
+        const text=deck.paper?deck.paper.questions[id].prompt:deck.kind?drillQuestion(id).prompt:D.words[id].w;
+        const ms=totals.get(id);
+        return `<button class="review-row" data-action="jump" data-value="${i}">
+            <b class="${state(id)}">Q${number(id)}</b><span>${esc(text)}</span>
+            <span>Your answer <b>${esc(run.picks[id]||'—')}</b> · Key <b>${esc(run.keys[id])}</b></span>
+            <span>${ms===undefined?'No time saved':ms>0&&ms<1000?'&lt;1s':clock(ms)}</span></button>`;
+    }).join('');
+    return `<section class="box timing" style="--long-set: ${questions.length>30?'yes':'no'}"><h2>All ${questions.length} questions</h2>
+        <p>Select a question to review your answer and the answer key.</p>
+        <div class="answer-grid">${overview}</div>
+        <h3>Time per question</h3>
+        ${missing?`<p class="time-note">Your answers are saved. Timing was unavailable for ${missing} answered question${missing===1?'':'s'}. A dash means no time was recorded.</p>`:''}
         <p>${clock(spent)} recorded · ${totals.size} of ${questions.length} questions timed${peak?' · Longest '+clock(peak)+' on Q'+number(questions.find(id=>totals.get(id)===peak)):''}</p>
         <div class="filters"><b class="good">Correct</b><b class="bad">Incorrect</b><b class="blank">Skipped</b>
         ${totals.size<questions.length?'<span>— No recorded time</span>':''}</div>
-        <div class="plot">
+        ${totals.size?`<div class="plot">
         ${[0,1,2,3,4].map(i=>`<div class="tick" style="bottom:${25*i}%"><span>${clock(i*step)}</span></div>`).join('')}
         ${bars}</div>
-        <small>Minutes : seconds · All visits combined · Select a question to review</small></section>`;
+        <small>Minutes : seconds · All visits combined · Select a question to review</small>`:''}</section>
+        <section class="box"><h2>Question breakdown</h2>${rows}</section>`;
 }
 function results(){
     view='results';
