@@ -3,6 +3,7 @@ window.BB_PYQ_TEXT_DATA={"2010":{"file":"xat-2010-question-paper-by-cracku.pdf",
 /* BrightBridge PYQ Corner: paste the two script tags after the RPG code. */
 (() => {
   'use strict';
+  if(document.getElementById('study'))return;
   const data=window.BB_PYQ_TEXT_DATA;
   if(!data){console.error('PYQ Corner: Text database missing.');return;}
   if(document.getElementById('pyq-corner'))return;
