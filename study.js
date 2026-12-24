@@ -265,9 +265,10 @@ function tables(list=[]){
     return list.map(t=>`<div class="scroll"><table><caption>${esc(t.caption)}</caption>${t.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</table></div>`).join('');
 }
 function question(newVisit=false){
-    const id=questions[index], p=deck.paper, w=D.words[id];
+    const id=questions[index], p=deck.kind==='theme'?undefined:deck.paper, sourcePaper=deck.paper, w=D.words[id];
     const openContext=root.querySelector(".context")?.open??true;
-    const c=p?.cases.find(c=>c.nums.some(n=>String(n)===id));
+    const themeRange=deck.kind==='theme'?D.index[id]?.[1]:undefined;
+    const c=sourcePaper?.cases.find(c=>deck.kind==='theme'?c.range===themeRange:c.nums.some(n=>String(n)===id));
     const q=p?p.questions[id]:deck.kind?drillQuestion(id):{
         prompt:'Which definition matches “'+w.w+'”?',
         options:Object.fromEntries(run.choices[id].map((k,i)=>['ABCD'[i],D.words[k].m])),
@@ -287,7 +288,7 @@ function question(newVisit=false){
     </div>
     ${run.finished&&visits.length?`<details open><summary>${visits.length} visits · ${clock(visits.reduce((n,v)=>n+v.ms,0))}</summary>${visits.map((v,i)=>row('Visit '+(i+1)+' · '+clock(v.ms),(v.answer||'Left blank')+(v.flag?' · Flagged':''))).join('')}</details>`:''}
     ${c?`<details class="context" ${newVisit||openContext?"open":""}><summary>${esc(c.title)} · Q${esc(c.range)}</summary><p>${esc(c.context)}</p><pre>${esc(c.diagram)}</pre>${tables(c.tables)}
-    ${c.nums.indexOf(+id)>0?'<details><summary>Earlier questions</summary>'+c.nums.slice(0,c.nums.indexOf(+id)).map(n=>'<p>'+esc(p.questions[n].prompt)+'</p>').join('')+'</details>':''}</details>`:''}
+    ${c.nums.indexOf(+id)>0?'<details><summary>Earlier questions</summary>'+c.nums.slice(0,c.nums.indexOf(+id)).map(n=>'<p>'+esc(sourcePaper.questions[n].prompt)+'</p>').join('')+'</details>':''}</details>`:''}
     <h3>${esc(q.prompt)}</h3>
     ${Object.entries(q.options).map(([l,text])=>btn('<b>'+l+'</b> '+esc(text),'pick',l,'option '+(locked&&l===key?'good':selected===l?locked?'bad':'picked':''),locked)).join('')}
     ${locked?`<div class="answers"><div class="${selected===key?'good':'bad'}"><small>Your answer</small>${selected||'Skipped'}</div><div class="good"><small>Correct answer</small>${key}</div></div>
