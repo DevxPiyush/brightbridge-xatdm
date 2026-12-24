@@ -12,7 +12,7 @@ const themeIndex=id=>'HBLSIEOP'.indexOf(D.index[id][2]);
 const caseSets=D.stories.map((s,i)=>({id:'case'+i,title:s.title,kind:'case',items:[i]}));
 const quick={id:'quick',title:'Mixed vocabulary',items:D.words.map(w=>w.id),limit:10};
 const mixed={id:'mixed',title:'Mixed workplace cases',kind:'case',items:D.stories.map((_,i)=>i)};
-const themeSets=pyqs.map(p=>({id:'theme'+p.id,title:'XAT '+p.id+' · Themes',kind:'theme',
+const themeSets=pyqs.map(p=>({id:'theme'+p.id,title:'XAT '+p.id+' · Themes',kind:'theme',paper:p.paper,
     items:D.index.map((r,i)=>+p.id===r[0]?i:-1).filter(i=>i>=0)})).filter(d=>d.items.length);
 const drillSets=[mixed,...caseSets,...themeSets];
 const missedWords=()=>D.words.filter(w=>progress.missed[w.id]).map(w=>w.id);
